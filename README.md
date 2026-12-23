@@ -269,6 +269,37 @@ The successful investigation therefore relied on the confirmed Sysmon telemetry 
 
 ---
 
+## Incident 05 — SIEM Monitoring Outage (Real Incident)
+
+### Scenario
+
+Unlike Incidents 01–04, this was not a simulation. A level 12 Wazuh alert on my own home PC led me to discover that my SIEM had been offline for 15 days.
+
+### Detection
+
+- **Wazuh Rules:** 202, 203, 204 and 205 — Agent event queue overflow and recovery
+- **Wazuh Rule Level:** 12 (Rule 204)
+
+### Investigation
+
+- Matched the queue alerts to the time the Wazuh server started
+- Found a gap in the Wazuh alert files between December 7 and December 22
+- Confirmed the outage using container start and stop times
+
+### Response
+
+- Restored Wazuh and verified that it starts after a reboot
+- Increased the agent queue size and Security log retention
+- Added Sysmon and PowerShell Script Block Logging, and documented a remaining detection gap
+
+### Analyst Assessment
+
+**True Positive — Operational Monitoring Failure.** No evidence of compromise was found, although missing logs mean it cannot be fully ruled out.
+
+Full report: [`Incident-05-Monitoring-Outage.md`](Incident-Reports/Incident-05-Monitoring-Outage.md)
+
+---
+
 # Detection Validation
 
 The lab successfully validated built-in Wazuh detections including:
