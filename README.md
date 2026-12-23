@@ -300,6 +300,38 @@ Full report: [`Incident-05-Monitoring-Outage.md`](Incident-Reports/Incident-05-M
 
 ---
 
+## Incident 06 — Suspicious Agent Enrollment and Monitoring Lockout (Real Incident)
+
+### Scenario
+
+This was also a real event on my home PC. The Wazuh manager logged requests to enroll a new agent from an address I did not expect, so I treated it as a possible unknown device until I could prove the source.
+
+### Detection
+
+- **Source:** Wazuh manager log — new agent enrollment requests rejected as a duplicate name
+- **Impact:** The PC was awake but not monitored for about 24 minutes
+
+### Investigation
+
+- Matched the manager's log to my PC's own agent log, down to the second, which confirmed the requests were mine
+- Used Windows power events to link the failure to the PC waking from about 9.5 hours of sleep
+- Traced three level 12 alerts to normal Windows activity using parent process IDs and command lines
+
+### Response
+
+- Restored monitoring and automated a manager restart after each wake
+- Built an alert that warns me when monitoring stops, which was still an open item from Incident 05
+- Tuned a noisy Wazuh rule and limited the agent ports to the PC itself
+- Tested the fixes by recreating the problem, which exposed a fault in two of them before I relied on them
+
+### Analyst Assessment
+
+**False Positive for Unauthorized Enrollment — True Monitoring Failure.** No evidence of compromise was found. An overnight check and the source of some failed `guest` sign-ins are still open.
+
+Full report: [`Incident-06-Agent-Lockout-After-Sleep.md`](Incident-Reports/Incident-06-Agent-Lockout-After-Sleep.md)
+
+---
+
 # Detection Validation
 
 The lab successfully validated built-in Wazuh detections including:
@@ -318,6 +350,12 @@ The rule configuration passed syntax validation but did **not** generate the exp
 Because the detection was not successfully validated, it is documented as a detection-engineering experiment rather than presented as a working detection.
 
 This exercise reinforced the importance of validating detection logic against real telemetry instead of assuming that syntactically valid rules will behave as intended.
+
+## Custom Rule Tuning
+
+During Incident 06, I deployed a custom Wazuh rule for repeated level 12 false positives on `svchost.exe` and `dllhost.exe`. Sysmon had left the parent process name blank, so the built-in rules could not recognize normal activity.
+
+The rule lowers these alerts to level 3 only when the parent name is missing **and** the file path and arguments are normal. Anything else stays at level 12. It was confirmed against real `svchost.exe` events. The `dllhost.exe` half has not been triggered yet.
 
 Additional notes are available in [`Detection-Rules`](Detection-Rules/).
 
