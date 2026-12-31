@@ -326,9 +326,40 @@ This was also a real event on my home PC. The Wazuh manager logged requests to e
 
 ### Analyst Assessment
 
-**False Positive for Unauthorized Enrollment — True Monitoring Failure.** No evidence of compromise was found. An overnight check and the source of some failed `guest` sign-ins are still open.
+**False Positive for Unauthorized Enrollment — True Monitoring Failure.** No evidence of compromise was found. An overnight check was still open, along with the source of some failed `guest` sign-ins, which Incident 07 followed up.
 
 Full report: [`Incident-06-Agent-Lockout-After-Sleep.md`](Incident-Reports/Incident-06-Agent-Lockout-After-Sleep.md)
+
+---
+
+## Incident 07 — Corrupted Vulnerability Feed and Threat Hunt (Real Incident)
+
+### Scenario
+
+Wazuh reported that its vulnerability feed could not be updated. Fixing it led to a real vulnerability on my home PC and a review of its most serious alerts.
+
+### Detection
+
+- **Source:** Wazuh manager log — `block checksum mismatch` in the local vulnerability database
+- **Impact:** Vulnerability updates were failing, and monitoring was later down for about 15 minutes
+
+### Investigation
+
+- Ruled out low disk space and traced the failure to a corrupted database file
+- Found one High-severity vulnerability, Microsoft Teams (CVE-2025-53783), after separating my PC's results from a retired lab VM's 3,928 findings
+- Reviewed 23 level 12 alerts and 4 failed `guest` sign-ins using command lines, parent processes and timing
+
+### Response
+
+- Rebuilt the database, keeping the old copy so the change could be undone
+- Updated Teams and confirmed the fix with a new scan
+- Restarted the Wazuh services after an outage likely caused by my own Incident 06 fix
+
+### Analyst Assessment
+
+**True Positive — Service Failure and Vulnerable Software. No Threats Found.** The `guest` sign-ins left open in Incident 06 came from my own PC and are very likely my security software checking the network. Confirming what restarted Wazuh and fixing the wake task are still open.
+
+Full report: [`Incident-07-Feed-Corruption-and-Threat-Hunt.md`](Incident-Reports/Incident-07-Feed-Corruption-and-Threat-Hunt.md)
 
 ---
 
@@ -355,7 +386,7 @@ This exercise reinforced the importance of validating detection logic against re
 
 During Incident 06, I deployed a custom Wazuh rule for repeated level 12 false positives on `svchost.exe` and `dllhost.exe`. Sysmon had left the parent process name blank, so the built-in rules could not recognize normal activity.
 
-The rule lowers these alerts to level 3 only when the parent name is missing **and** the file path and arguments are normal. Anything else stays at level 12. It was confirmed against real `svchost.exe` events. The `dllhost.exe` half has not been triggered yet.
+The rule lowers these alerts to level 3 only when the parent name is missing **and** the file path and arguments are normal. Anything else stays at level 12. It was confirmed against real `svchost.exe` events. The `dllhost.exe` half did not work as intended: three matching alerts in Incident 07 still came in at level 12, so it needs to be fixed and retested.
 
 Additional notes are available in [`Detection-Rules`](Detection-Rules/).
 
